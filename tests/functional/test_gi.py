@@ -40,7 +40,7 @@ _gi_repositories = [
     [pytest.param(name, version) for name, version in _gi_repositories],
     ids=[f"{name}-{version}" for name, version in _gi_repositories],  # Ensure human-readable test parameter names.
 )
-def test_gi_repository(pyi_builder, name, version):
+def test_gi_repository(pyi_builder, name, version, monkeypatch):
     """
     Test the importability of the `gi.repository` submodule with the passed name installed with PyGObject. For example,
     `GLib`, corresponds to the `gi.repository.GLib` submodule. Version '1.0' are for PyGObject >=1.0,
@@ -50,6 +50,22 @@ def test_gi_repository(pyi_builder, name, version):
     module_info = GiModuleInfo(name, version)
     if not module_info.available:
         pytest.skip(f'{name}-{version} is not available.')
+
+    # Patch Analysis to set module version via hooksconfig
+    import PyInstaller.building.build_main
+
+    class _Analysis(PyInstaller.building.build_main.Analysis):
+        def __init__(self, *args, **kwargs):
+            kwargs['hooksconfig'] = {
+                "gi": {
+                    "module-versions": {
+                        name: version,
+                    },
+                },
+            }
+            super().__init__(*args, **kwargs)
+
+    monkeypatch.setattr('PyInstaller.building.build_main.Analysis', _Analysis)
 
     # Test the importability of this subpackage.
     pyi_builder.test_source(
