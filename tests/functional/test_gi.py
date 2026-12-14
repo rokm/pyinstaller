@@ -15,6 +15,7 @@ Functional tests for PyGObject.
 import pytest
 
 from PyInstaller.utils.tests import importorskip, parametrize
+from PyInstaller.utils.hooks.gi import GiModuleInfo
 
 # Names of all "gi.repository" packages provided by PyGObject  to be tested below, typically corresponding to
 # those packages hooked by PyInstaller.
@@ -33,15 +34,16 @@ _gi_repositories = [
 
 
 @pytest.mark.win32
-@importorskip('gi.repository.Spelling')
 def test_gi_spelling_winspell(pyi_builder, monkeypatch, tmp_path):
     import os
     import pathlib
     import shutil
 
-    from PyInstaller.utils.hooks.gi import GiModuleInfo
+    module_info = GiModuleInfo('Spelling', '1')
+    if not module_info.available:
+        pytest.skip('Spelling-1 is not available.')
 
-    libdir = pathlib.Path(GiModuleInfo('Spelling', '1').get_libdir())
+    libdir = pathlib.Path(module_info.get_libdir())
     provider = pathlib.Path('lib', 'enchant-2', 'enchant_winspell.dll')
     if not (libdir.parent / provider).is_file():
         pytest.skip("Requires the Enchant WinSpell provider")
@@ -77,16 +79,20 @@ def test_gi_spelling_winspell(pyi_builder, monkeypatch, tmp_path):
 # Test the usability of "gi.repository" packages provided by PyGObject.
 @importorskip('gi.repository')
 @parametrize(
-    ('repository_name', 'version'),
-    [pytest.param(name, version, marks=importorskip(f'gi.repository.{name}')) for name, version in _gi_repositories],
-    ids=[name for name, version in _gi_repositories],  # Ensure human-readable test parameter names.
+    ('name', 'version'),
+    [pytest.param(name, version) for name, version in _gi_repositories],
+    ids=[f"{name}-{version}" for name, version in _gi_repositories],  # Ensure human-readable test parameter names.
 )
-def test_gi_repository(pyi_builder, repository_name, version):
+def test_gi_repository(pyi_builder, name, version):
     """
-    Test the importability of the `gi.repository` subpackage with the passed name installed with PyGObject. For example,
-    `GLib`, corresponds to the `gi.repository.GLib` subpackage. Version '1.0' are for PyGObject >=1.0,
+    Test the importability of the `gi.repository` submodule with the passed name installed with PyGObject. For example,
+    `GLib`, corresponds to the `gi.repository.GLib` submodule. Version '1.0' are for PyGObject >=1.0,
     '2.0' for PyGObject >= 2.0. Some other libraries have strange version (e.g., Champlain).
     """
+
+    module_info = GiModuleInfo(name, version)
+    if not module_info.available:
+        pytest.skip(f'{name}-{version} is not available.')
 
     # Test the importability of this subpackage.
     pyi_builder.test_source(
@@ -98,15 +104,15 @@ def test_gi_repository(pyi_builder, repository_name, version):
 
         # Check that package/namespace can be imported
         print("Importing module...", file=sys.stderr)
-        gi.require_version('{repository_name}', '{version}')
-        from gi.repository import {repository_name}
-        print(f"  Imported: {{{repository_name}}}", file=sys.stderr)
+        gi.require_version('{name}', '{version}')
+        from gi.repository import {name}
+        print(f"  Imported: {{{name}}}", file=sys.stderr)
 
         # Check that the typelib is, in fact, loaded from the frozen application (instead of falling back to the copy
         # that is installed on the system).
         print("Checking that module's typelib is loaded from frozen application...", file=sys.stderr)
         repo = gi.Repository.get_default()
-        typelib_path = repo.get_typelib_path('{repository_name}')
+        typelib_path = repo.get_typelib_path('{name}')
         print(f"  Typelib path: {{typelib_path}}", file=sys.stderr)
 
         typelib_path = pathlib.Path(typelib_path).resolve()
@@ -132,8 +138,11 @@ def test_gi_repository(pyi_builder, repository_name, version):
 
 
 # A scan with no existing registry cache must find bundled plugins without adding the bundle root to the search path.
-@importorskip('gi.repository.Gst')
 def test_gi_gst_plugin_path(pyi_builder):
+    module_info = GiModuleInfo('Gst', '1.0')
+    if not module_info.available:
+        pytest.skip('Gst-1.0 is not available.')
+
     pyi_builder.test_source(
         """
         import os
