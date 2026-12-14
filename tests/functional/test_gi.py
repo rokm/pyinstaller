@@ -14,27 +14,84 @@ Functional tests for PyGObject.
 
 import pytest
 
-from PyInstaller.utils.tests import importorskip, parametrize
+from PyInstaller.utils.tests import importorskip, onedir_only, parametrize
 from PyInstaller.utils.hooks.gi import GiModuleInfo
 
-# Names of all "gi.repository" packages provided by PyGObject  to be tested below, typically corresponding to
-# those packages hooked by PyInstaller.
-_gi_repositories = [
-    ('Gst', '1.0'),
+# Names of all "gi.repository" modules to be tested by test_gi_repository; these should correspond to modules that are
+# hooked by PyInstaller. Some modules may exist in multiple versions (e.g., Gtk-3.0 and Gtk-4.0); test all that are
+# available.
+_gi_repositories = (
+    ('Adw', '1'),
+    ('AppIndicator3', '0.1'),
+    ('Atk', '1.0'),
+    ('AyatanaAppIndicator3', '0.1'),
+    ('cairo', '1.0'),
+    ('Champlain', '0.12'),
+    ('Clutter', '1.0'),
+    ('DBus', '1.0'),
+    ('freetype2', '2.0'),
+    ('Gdk', '3.0'),
+    ('Gdk', '4.0'),
+    ('GdkPixbuf', '2.0'),
+    ('Gio', '2.0'),
+    ('GIRepository', '2.0'),
+    ('GIRepository', '3.0'),
     ('GLib', '2.0'),
     ('GModule', '2.0'),
     ('GObject', '2.0'),
-    ('GdkPixbuf', '2.0'),
-    ('Gio', '2.0'),
-    ('Clutter', '1.0'),
-    ('GtkClutter', '1.0'),
-    ('Champlain', '0.12'),
+    ('Graphene', '1.0'),
+    ('Gsk', '4.0'),
+    ('Gst', '1.0'),
+    ('GstAllocators', '1.0'),
+    ('GstApp', '1.0'),
+    ('GstAudio', '1.0'),
+    ('GstBadAudio', '1.0'),
+    ('GstBase', '1.0'),
+    ('GstCheck', '1.0'),
+    ('GstCodecs', '1.0'),
+    ('GstController', '1.0'),
+    ('GstGLEGL', '1.0'),
+    ('GstGL', '1.0'),
+    ('GstInsertBin', '1.0'),
+    ('GstMpegts', '1.0'),
+    ('GstNet', '1.0'),
+    ('GstPbutils', '1.0'),
+    ('GstPlayer', '1.0'),
+    ('GstPlay', '1.0'),
+    ('GstRtp', '1.0'),
+    ('GstRtsp', '1.0'),
+    ('GstRtspServer', '1.0'),
+    ('GstSdp', '1.0'),
+    ('GstTag', '1.0'),
+    ('GstTranscoder', '1.0'),
+    ('GstVideo', '1.0'),
+    ('GstVulkan', '1.0'),
+    ('GstWebRTC', '1.0'),
+    ('Gtk', '3.0'),
+    ('Gtk', '4.0'),
+    ('Gtk4LayerShell', ''),
     ('GtkChamplain', '0.12'),
-]
+    ('GtkClutter', '1.0'),
+    ('GtkLayerShell', '0.1'),
+    ('GtkosxApplication', '1.0'),
+    ('GtkSource', '3.0'),
+    ('GtkSource', '4'),
+    ('GtkSource', '5'),
+    ('HarfBuzz', '0.0'),
+    ('OsmGpsMap', '1.0'),
+    ('Pango', '1.0'),
+    ('PangoCairo', '1.0'),
+    ('Rsvg', '2.0'),
+    ('Soup', '3.0'),
+    ('Spelling', '1'),
+    ('win32', '1.0'),
+    ('xlib', '2.0'),
+)
 
 
-# Test the usability of "gi.repository" packages provided by PyGObject.
+# Basic import test for "gi.repository" modules bound via PyGObject.
 @importorskip('gi.repository')
+@onedir_only
 @parametrize(
     ('name', 'version'),
     [pytest.param(name, version) for name, version in _gi_repositories],
