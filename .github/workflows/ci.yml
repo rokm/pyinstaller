@@ -82,8 +82,37 @@ jobs:
             libpulse0 libpulse-mainloop-glib0 \
             gstreamer1.0-plugins-base libgstreamer-gl1.0-0 \
             libgirepository1.0-dev libgirepository-2.0-dev libcairo2-dev \
-            gir1.2-girepository-2.0 gir1.2-girepository-3.0 gir1.2-gtk-3.0 \
+            gir1.2-girepository-2.0 gir1.2-girepository-3.0 \
             libfuse2
+          # Extended set of GI bindings for test_gi_repository
+          sudo apt-get install -qq --no-install-recommends \
+            gir1.2-adw-1 \
+            gir1.2-appindicator3-0.1 \
+            gir1.2-atk-1.0 \
+            gir1.2-ayatanaappindicator3-0.1 \
+            gir1.2-freedesktop \
+            gir1.2-champlain-0.12 \
+            gir1.2-clutter-1.0 \
+            gir1.2-gdkpixbuf-2.0 \
+            gir1.2-glib-2.0 \
+            gir1.2-graphene-1.0 \
+            gir1.2-gstreamer-1.0 \
+            gir1.2-gst-plugins-base-1.0 \
+            gir1.2-gst-plugins-bad-1.0 \
+            gir1.2-gst-rtsp-server-1.0 \
+            gir1.2-gtk-3.0 \
+            gir1.2-gtk-4.0 \
+            gir1.2-gtkchamplain-0.12 \
+            gir1.2-gtkclutter-1.0 \
+            gir1.2-gtklayershell-0.1 \
+            gir1.2-gtksource-3.0 \
+            gir1.2-gtksource-4 \
+            gir1.2-harfbuzz-0.0 \
+            gir1.2-osmgpsmap-1.0 \
+            gir1.2-pango-1.0 \
+            gir1.2-rsvg-2.0 \
+            gir1.2-soup-3.0 \
+            gir1.2-spelling-1
 
       # The following locales are required by test_basic::test_user_preferred_locale
       #  - en_US.UTF-8
@@ -448,6 +477,32 @@ jobs:
             mingw-w64-${{matrix.env}}-python-pillow
             mingw-w64-${{matrix.env}}-python-pywin32
             mingw-w64-${{matrix.env}}-python-gobject
+
+      # Extended set of GI bindings for test_gi_repository.
+      # TODO: several of these packages are missing from (deprecated)
+      # mingw64 environment, so we install them separately. Once we
+      # drop mingw64 from tested environment, this list can be merged
+      # into setup step.
+      - name: Install GI bindings for test
+        if: matrix.sys != 'mingw64'
+        run: |
+          pacman -S --noconfirm \
+            mingw-w64-${{matrix.env}}-atk \
+            mingw-w64-${{matrix.env}}-gdk-pixbuf2 \
+            mingw-w64-${{matrix.env}}-graphene \
+            mingw-w64-${{matrix.env}}-gstreamer \
+            mingw-w64-${{matrix.env}}-gtk3 \
+            mingw-w64-${{matrix.env}}-gtk4 \
+            mingw-w64-${{matrix.env}}-gtksourceview3 \
+            mingw-w64-${{matrix.env}}-gtksourceview4 \
+            mingw-w64-${{matrix.env}}-gtksourceview5 \
+            mingw-w64-${{matrix.env}}-harfbuzz \
+            mingw-w64-${{matrix.env}}-libadwaita \
+            mingw-w64-${{matrix.env}}-librsvg \
+            mingw-w64-${{matrix.env}}-libsoup3 \
+            mingw-w64-${{matrix.env}}-libspelling \
+            mingw-w64-${{matrix.env}}-osm-gps-map \
+            mingw-w64-${{matrix.env}}-pango
 
       - name: Checkout PyInstaller code
         uses: actions/checkout@v6
