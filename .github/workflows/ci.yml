@@ -298,7 +298,7 @@ jobs:
         id: run-tests
         run: >
             pytest
-            -n 5 --maxfail 3 --durations 10 tests/functional/test_gi.py
+            -n 5 --durations 10 tests/functional/test_gi.py
 
       # On all platforms, create a tarball to ensure that symlinks are preserved. Avoid using compression here,
       # as the tarball will end up collected into artifact zip archive.
@@ -528,7 +528,7 @@ jobs:
       - name: Run tests
         run: >
             pytest
-            -n 5 --maxfail 3 --durations 10 tests/functional/test_gi.py
+            -n 5 --durations 10 tests/functional/test_gi.py
 
   test-cygwin:
     if: false
