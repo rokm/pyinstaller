@@ -930,7 +930,7 @@ class PyiModuleGraph(ModuleGraph):
 _cached_module_graph_ = None
 
 
-def initialize_modgraph(excludes=(), user_hook_dirs=()):
+def initialize_modgraph(excludes=(), user_hook_dirs=(), hooksconfig=None):
     """
     Create the cached module graph.
 
@@ -970,6 +970,7 @@ def initialize_modgraph(excludes=(), user_hook_dirs=()):
         logger.info('Reusing cached module dependency graph...')
         graph = deepcopy(_cached_module_graph_)
         graph._reset(user_hook_dirs)
+        graph.hooksconfig = hooksconfig
         return graph
 
     logger.info('Initializing module dependency graph...')
@@ -994,6 +995,7 @@ def initialize_modgraph(excludes=(), user_hook_dirs=()):
         _cached_module_graph_._hooks_pre_safe_import_module = None
         _cached_module_graph_._hooks_pre_find_module_path = None
 
+    graph.hooksconfig = hooksconfig
     return graph
 
 

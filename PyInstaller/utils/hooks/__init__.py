@@ -1223,7 +1223,12 @@ def get_hook_config(hook_api: PostGraphAPI, module_name: str, key: str):
             ...
         )
     """
-    config = hook_api.analysis.hooksconfig
+    if hook_api:
+        config = hook_api.analysis.hooksconfig
+    else:
+        module_graph = find_modulegraph_in_call_tree()
+        config = module_graph.hooksconfig or {}
+
     value = None
     if module_name in config and key in config[module_name]:
         value = config[module_name][key]

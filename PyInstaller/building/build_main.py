@@ -692,7 +692,11 @@ class Analysis(Target):
 
         for m in self.excludes:
             logger.debug("Excluding module '%s'" % m)
-        self.graph = initialize_modgraph(excludes=self.excludes, user_hook_dirs=self.hookspath)
+        self.graph = initialize_modgraph(
+            excludes=self.excludes,
+            user_hook_dirs=self.hookspath,
+            hooksconfig=self.hooksconfig,
+        )
 
         # Initialize `binaries` and `datas` with `_input_binaries` and `_input_datas`. Make sure to copy the lists
         # to prevent modifications of original lists, which we need to store in original form for guts comparison.
