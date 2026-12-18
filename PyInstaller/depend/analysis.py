@@ -45,10 +45,10 @@ from PyInstaller import log as logging
 from PyInstaller.building.utils import destination_name_for_extension
 from PyInstaller.compat import (
     BAD_MODULE_TYPES, BINARY_MODULE_TYPES, MODULE_TYPES_TO_TOC_DICT, PURE_PYTHON_MODULE_TYPES, PY3_BASE_MODULES,
-    VALID_MODULE_TYPES, importlib_load_source, is_win
+    VALID_MODULE_TYPES, is_win
 )
 from PyInstaller.depend import bytecode
-from PyInstaller.depend.imphook import AdditionalFilesCache, ModuleHookCache
+from PyInstaller.depend.imphook import AdditionalFilesCache, ModuleHookCache, load_and_execute_hook_file
 from PyInstaller.depend.imphookapi import (PreFindModulePathAPI, PreSafeImportModuleAPI)
 from PyInstaller.lib.modulegraph.find_modules import get_implies
 from PyInstaller.lib.modulegraph.modulegraph import ModuleGraph, DEFAULT_IMPORT_LEVEL, ABSOLUTE_IMPORT_LEVEL, Package
@@ -516,7 +516,11 @@ class PyiModuleGraph(ModuleGraph):
             hook_path, hook_basename = os.path.split(hook.hook_filename)
             logger.info('Processing pre-safe-import-module hook %r from %r', hook_basename, hook_path)
             hook_module_name = 'PyInstaller_hooks_pre_safe_import_module_' + module_name.replace('.', '_')
-            hook_module = importlib_load_source(hook_module_name, hook.hook_filename)
+            hook_module = load_and_execute_hook_file(
+                filename=hook.hook_filename,
+                name=hook_module_name,
+                module_graph=self,
+            )
 
             # Object communicating changes made by this hook back to us.
             hook_api = PreSafeImportModuleAPI(
@@ -557,7 +561,11 @@ class PyiModuleGraph(ModuleGraph):
             hook_path, hook_basename = os.path.split(hook.hook_filename)
             logger.info('Processing pre-find-module-path hook %r from %r', hook_basename, hook_path)
             hook_fullname = 'PyInstaller_hooks_pre_find_module_path_' + fullname.replace('.', '_')
-            hook_module = importlib_load_source(hook_fullname, hook.hook_filename)
+            hook_module = load_and_execute_hook_file(
+                filename=hook.hook_filename,
+                name=hook_fullname,
+                module_graph=self,
+            )
 
             # Object communicating changes made by this hook back to us.
             hook_api = PreFindModulePathAPI(

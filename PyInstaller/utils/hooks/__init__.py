@@ -1337,6 +1337,28 @@ def collect_delvewheel_libs_directory(package_name, libdir_name=None, datas=None
     return datas, binaries
 
 
+def find_modulegraph_in_call_tree():
+    """
+    Find the reference to modulegraph in the caller tree. Intended for hook utility functions that are used during
+    hooks' init/execution phase and require access to modulegraph (for example, to access or modify additional state).
+    The reference to modulegraph should be available in the hook module's global namespace, as it should be put there
+    by the load_and_execute_hook_file() helper from PyInstaller.depend.imphook.
+    """
+    import inspect
+
+    frame = inspect.currentframe().f_back
+    while frame:
+        modulegraph = frame.f_globals.get('_pyi_modulegraph')
+        if modulegraph:
+            return modulegraph
+        frame = frame.f_back
+
+    raise RuntimeError(
+        "Could not find _pyi_modulegraph attribute in global namespace! "
+        "Was a hook utility function called outside of a hook?"
+    )
+
+
 if compat.is_pure_conda:
     from PyInstaller.utils.hooks import conda as conda_support  # noqa: F401
 elif compat.is_conda:

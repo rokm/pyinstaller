@@ -24,7 +24,6 @@ import subprocess
 import sys
 import sysconfig
 import shutil
-import types
 
 from PyInstaller._shared_with_waf import _pyi_machine
 from PyInstaller.exceptions import ExecCommandFailed
@@ -557,16 +556,6 @@ def getsitepackages(prefixes: list | None = None):
 
 # Backported for virtualenv. Module 'site' in virtualenv might not have this attribute.
 getsitepackages = getattr(site, 'getsitepackages', getsitepackages)
-
-
-# Wrapper to load a module from a Python source file. This function loads import hooks when processing them.
-def importlib_load_source(name: str, pathname: str):
-    # Import module from a file.
-    mod_loader = importlib.machinery.SourceFileLoader(name, pathname)
-    mod = types.ModuleType(mod_loader.name)
-    mod.__file__ = mod_loader.get_filename()  # Some hooks require __file__ attribute in their namespace
-    mod_loader.exec_module(mod)
-    return mod
 
 
 # Patterns of module names that should be bundled into the base_library.zip to be available during bootstrap.

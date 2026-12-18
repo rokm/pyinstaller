@@ -13,18 +13,34 @@ Code related to processing of import hooks.
 """
 
 import glob
+import importlib.machinery
 import os.path
 import sys
+import types
 import weakref
 import re
 
 from PyInstaller import log as logging
 from PyInstaller.building.utils import format_binaries_and_datas
-from PyInstaller.compat import importlib_load_source
 from PyInstaller.depend.imphookapi import PostGraphAPI
 from PyInstaller.exceptions import ImportErrorWhenRunningHook
 
 logger = logging.getLogger(__name__)
+
+
+def load_and_execute_hook_file(filename, name, module_graph):
+    loader = importlib.machinery.SourceFileLoader(name, filename)
+    module = types.ModuleType(loader.name)
+    # Some hooks require __file__ attribute in their global namespace.
+    module.__file__ = loader.get_filename()
+    # Put weak-reference proxy to modulegraph into global namespace, so hook utility functions can access it during hook
+    # module's init/execution phase.
+    if isinstance(module_graph, weakref.ProxyType):
+        module._pyi_modulegraph = module_graph
+    else:
+        module._pyi_modulegraph = weakref.proxy(module_graph)
+    loader.exec_module(module)
+    return module
 
 
 class ModuleHookCache(dict):
@@ -419,7 +435,11 @@ class ModuleHook:
         hook_path, hook_basename = os.path.split(self.hook_filename)
         logger.info('Processing standard module hook %r from %r', hook_basename, hook_path)
         try:
-            self._hook_module = importlib_load_source(self.hook_module_name, self.hook_filename)
+            self._hook_module = load_and_execute_hook_file(
+                filename=self.hook_filename,
+                name=self.hook_module_name,
+                module_graph=self.module_graph,
+            )
         except ImportError:
             logger.debug("Hook failed with:", exc_info=True)
             raise ImportErrorWhenRunningHook(self.hook_module_name, self.hook_filename)
