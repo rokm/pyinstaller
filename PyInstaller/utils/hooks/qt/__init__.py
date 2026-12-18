@@ -1335,13 +1335,12 @@ add_qt6_dependencies = add_qt_dependencies  # Use generic implementation
 # A helper for ensuring that only one Qt bindings package is collected into frozen application. Intended to be called
 # from hooks for top-level bindings packages.
 def ensure_single_qt_bindings_package(qt_bindings):
-    # For the lack of better alternative, use CONF structure. Note that this enforces single bindings for the whole
-    # spec file instead of individual Analysis instances!
-    from PyInstaller.config import CONF
+    # The `_seen_qt_bindings` is attached to the active modulegraph instance.
+    modulegraph = hooks.find_modulegraph_in_call_tree()
 
-    seen_qt_bindings = CONF.get("_seen_qt_bindings")
+    seen_qt_bindings = getattr(modulegraph, '_seen_qt_bindings', None)
     if seen_qt_bindings is None:
-        CONF["_seen_qt_bindings"] = qt_bindings
+        modulegraph._seen_qt_bindings = qt_bindings
     elif qt_bindings != seen_qt_bindings:
         # Raise SystemExit to abort build process
         raise SystemExit(
@@ -1382,8 +1381,8 @@ def exclude_extraneous_qt_bindings(hook_name, qt_bindings_order=None):
     # package. Due to check in the `ensure_single_qt_bindings_package` that these hooks use, only one such hook could
     # have been run. This should cover cases when the entry-point script explicitly imports one of Qt bindings before
     # importing a package that supports multiple bindings.
-    from PyInstaller.config import CONF
-    seen_qt_bindings = CONF.get("_seen_qt_bindings")
+    modulegraph = hooks.find_modulegraph_in_call_tree()
+    seen_qt_bindings = getattr(modulegraph, '_seen_qt_bindings', None)
     if seen_qt_bindings is not None:
         # If bindings are also specified via environment variable and they differ, display a warning.
         if env_qt_bindings is not None and env_qt_bindings != seen_qt_bindings:
